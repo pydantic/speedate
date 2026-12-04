@@ -704,6 +704,9 @@ param_tests! {
     time_fraction_small: ok => "12:13:14.123", "12:13:14.123000";
     time_no_sec: ok => "12:13", "12:13:00";
     time_tz: ok => "12:13:14z", "12:13:14Z";
+    time_tz_offset_seconds: ok => "12:13:14+08:07:09", "12:13:14+08:07:09";
+    time_tz_offset_seconds_negative: ok => "12:13:14-05:03:02", "12:13:14-05:03:02";
+    time_tz_offset_seconds_rounds_to_minutes: ok => "12:13:14+08:00", "12:13:14+08:00";
     time: err => "xxx", TooShort;
     time: err => "xx:12", InvalidCharHour;
     time_sep_hour: err => "12x12", InvalidCharTimeSep;
