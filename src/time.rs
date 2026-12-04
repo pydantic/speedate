@@ -59,17 +59,31 @@ impl fmt::Display for Time {
             if tz_offset == 0 {
                 write!(f, "Z")?;
             } else {
-                // tz offset is given in seconds, so we do convertions from seconds -> mins -> hours
+                // tz offset is given in seconds, so we do conversions from seconds -> mins -> hours
                 let total_minutes = tz_offset / 60;
                 let hours = total_minutes / 60;
                 let minutes = total_minutes % 60;
-                let mut buf: [u8; 6] = *b"+00:00";
-                if tz_offset < 0 {
-                    buf[0] = b'-';
+                let offset_seconds = (tz_offset % 60).unsigned_abs();
+                if offset_seconds == 0 {
+                    let mut buf: [u8; 6] = *b"+00:00";
+                    if tz_offset < 0 {
+                        buf[0] = b'-';
+                    }
+                    crate::display_num_buf(2, 1, hours.unsigned_abs(), &mut buf);
+                    crate::display_num_buf(2, 4, minutes.unsigned_abs(), &mut buf);
+                    f.write_str(core::str::from_utf8(&buf[..]).unwrap())?;
+                } else {
+                    // offsets not aligned to whole minutes need the seconds component so the
+                    // instant is preserved on round-trip (matches `datetime.isoformat()`)
+                    let mut buf: [u8; 9] = *b"+00:00:00";
+                    if tz_offset < 0 {
+                        buf[0] = b'-';
+                    }
+                    crate::display_num_buf(2, 1, hours.unsigned_abs(), &mut buf);
+                    crate::display_num_buf(2, 4, minutes.unsigned_abs(), &mut buf);
+                    crate::display_num_buf(2, 7, offset_seconds, &mut buf);
+                    f.write_str(core::str::from_utf8(&buf[..]).unwrap())?;
                 }
-                crate::display_num_buf(2, 1, hours.unsigned_abs(), &mut buf);
-                crate::display_num_buf(2, 4, minutes.unsigned_abs(), &mut buf);
-                f.write_str(core::str::from_utf8(&buf[..]).unwrap())?;
             }
         }
         Ok(())
@@ -351,7 +365,18 @@ impl Time {
                     return Err(ParseError::OutOfRangeTzMinute);
                 }
 
-                let offset_val = sign * (h1 * 36000 + h2 * 3600 + minute_seconds);
+                // optional seconds component in `+HH:MM:SS` form, as produced by
+                // `datetime.isoformat()` for offsets not aligned to whole minutes
+                let offset_seconds = if bytes.get(position + 2) == Some(&b':') {
+                    let s1 = get_digit!(bytes, position + 3, InvalidCharTzSecond) as i32;
+                    let s2 = get_digit!(bytes, position + 4, InvalidCharTzSecond) as i32;
+                    position += 5;
+                    s1 * 10 + s2
+                } else {
+                    0
+                };
+
+                let offset_val = sign * (h1 * 36000 + h2 * 3600 + minute_seconds + offset_seconds);
                 // TZ must be less than 24 hours to match python
                 if offset_val.abs() >= 24 * 3600 {
                     return Err(ParseError::OutOfRangeTz);
