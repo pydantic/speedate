@@ -1434,6 +1434,18 @@ float_err_tests! {
     too_big_neg2: "9223372036854775808";
     error_in_decimal: "123.XX";
     error_in_decimal_spaces: "123.12 ";
+    // `float_parse_bytes` is intentionally narrower than `str::parse::<f64>()`:
+    // exponent forms and the special values are rejected even though std accepts them.
+    // Pinned here so the fuzz target in fuzz/fuzz_targets/parse_float.rs does not
+    // read as a specification that these should parse.
+    exponent_no_fraction: "1e3";
+    exponent_upper: "1E3";
+    exponent_negative: "1e-3";
+    exponent_plus: "1e+3";
+    infinity: "inf";
+    neg_infinity: "-inf";
+    infinity_word: "infinity";
+    nan: "NaN";
 }
 
 #[test]
