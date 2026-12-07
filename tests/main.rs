@@ -719,6 +719,8 @@ param_tests! {
     time: err => "23:60:00", OutOfRangeMinute;
     time: err => "23:59:60", OutOfRangeSecond;
     time_tz_offset_invalid_seconds: err => "12:13:14+00:19:3x", InvalidCharSecond;
+    time_tz_offset_invalid_first_second_digit: err => "12:13:14+00:19:x0", InvalidCharSecond;
+    time_tz_offset_missing_second_digit: err => "12:13:14+00:19:3", InvalidCharSecond;
     time_tz_offset_out_of_range_seconds: err => "12:13:14+00:19:60", OutOfRangeSecond;
     time_tz_offset_out_of_range: err => "12:13:14+24:00:00", OutOfRangeTz;
     time_extra_x: err => "23:59:59xxx", InvalidCharTzSign;
