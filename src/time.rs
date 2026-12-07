@@ -63,18 +63,15 @@ impl fmt::Display for Time {
                 let hours = tz_offset / 3600;
                 let minutes = (tz_offset / 60) % 60;
                 let seconds = tz_offset % 60;
-                let sign = if tz_offset < 0 { '-' } else { '+' };
-                if seconds == 0 {
-                    write!(f, "{sign}{:02}:{:02}", hours.unsigned_abs(), minutes.unsigned_abs())?;
-                } else {
-                    write!(
-                        f,
-                        "{sign}{:02}:{:02}:{:02}",
-                        hours.unsigned_abs(),
-                        minutes.unsigned_abs(),
-                        seconds.unsigned_abs()
-                    )?;
+                let mut buf: [u8; 9] = *b"+00:00:00";
+                if tz_offset < 0 {
+                    buf[0] = b'-';
                 }
+                crate::display_num_buf(2, 1, hours.unsigned_abs(), &mut buf);
+                crate::display_num_buf(2, 4, minutes.unsigned_abs(), &mut buf);
+                crate::display_num_buf(2, 7, seconds.unsigned_abs(), &mut buf);
+                let length = if seconds == 0 { 6 } else { 9 };
+                f.write_str(core::str::from_utf8(&buf[..length]).unwrap())?;
             }
         }
         Ok(())
