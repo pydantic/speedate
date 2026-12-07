@@ -706,7 +706,9 @@ param_tests! {
     time_tz: ok => "12:13:14z", "12:13:14Z";
     time_tz_offset_seconds: ok => "12:13:14+00:19:32", "12:13:14+00:19:32";
     time_tz_offset_negative_seconds: ok => "12:13:14-00:44:30", "12:13:14-00:44:30";
+    time_tz_offset_negative_subminute: ok => "12:13:14-00:00:30", "12:13:14-00:00:30";
     time_tz_offset_max: ok => "12:13:14+23:59:59", "12:13:14+23:59:59";
+    time_tz_offset_min: ok => "12:13:14-23:59:59", "12:13:14-23:59:59";
     time: err => "xxx", TooShort;
     time: err => "xx:12", InvalidCharHour;
     time_sep_hour: err => "12x12", InvalidCharTimeSep;
