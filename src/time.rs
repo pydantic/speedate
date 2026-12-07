@@ -59,17 +59,22 @@ impl fmt::Display for Time {
             if tz_offset == 0 {
                 write!(f, "Z")?;
             } else {
-                // tz offset is given in seconds, so we do convertions from seconds -> mins -> hours
-                let total_minutes = tz_offset / 60;
-                let hours = total_minutes / 60;
-                let minutes = total_minutes % 60;
-                let mut buf: [u8; 6] = *b"+00:00";
-                if tz_offset < 0 {
-                    buf[0] = b'-';
+                // tz offset is given in seconds, so convert it to hours, minutes, and seconds.
+                let hours = tz_offset / 3600;
+                let minutes = (tz_offset / 60) % 60;
+                let seconds = tz_offset % 60;
+                let sign = if tz_offset < 0 { '-' } else { '+' };
+                if seconds == 0 {
+                    write!(f, "{sign}{:02}:{:02}", hours.unsigned_abs(), minutes.unsigned_abs())?;
+                } else {
+                    write!(
+                        f,
+                        "{sign}{:02}:{:02}:{:02}",
+                        hours.unsigned_abs(),
+                        minutes.unsigned_abs(),
+                        seconds.unsigned_abs()
+                    )?;
                 }
-                crate::display_num_buf(2, 1, hours.unsigned_abs(), &mut buf);
-                crate::display_num_buf(2, 4, minutes.unsigned_abs(), &mut buf);
-                f.write_str(core::str::from_utf8(&buf[..]).unwrap())?;
             }
         }
         Ok(())
@@ -351,13 +356,27 @@ impl Time {
                     return Err(ParseError::OutOfRangeTzMinute);
                 }
 
-                let offset_val = sign * (h1 * 36000 + h2 * 3600 + minute_seconds);
+                position += 2;
+                let second_seconds = if bytes.get(position) == Some(&b':') {
+                    let second_position = position + 1;
+                    let s1 = get_digit!(bytes, second_position, InvalidCharTzMinute) as i32;
+                    let s2 = get_digit!(bytes, second_position + 1, InvalidCharTzMinute) as i32;
+                    position = second_position + 2;
+                    let seconds = s1 * 10 + s2;
+                    if seconds >= 60 {
+                        return Err(ParseError::OutOfRangeTzMinute);
+                    }
+                    seconds
+                } else {
+                    0
+                };
+
+                let offset_val = sign * (h1 * 36000 + h2 * 3600 + minute_seconds + second_seconds);
                 // TZ must be less than 24 hours to match python
                 if offset_val.abs() >= 24 * 3600 {
                     return Err(ParseError::OutOfRangeTz);
                 }
                 tz_offset = Some(offset_val);
-                position += 2;
             }
         }
 

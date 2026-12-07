@@ -815,6 +815,18 @@ fn datetime_tz_negative_2212() {
 }
 
 #[test]
+fn datetime_tz_seconds_round_trip() {
+    for (input, offset) in [
+        ("1960-06-01T12:00:00-00:44:30", -2_670),
+        ("1930-01-01T12:00:00+00:19:32", 1_172),
+    ] {
+        let dt = DateTime::parse_str(input).unwrap();
+        assert_eq!(dt.time.tz_offset, Some(offset));
+        assert_eq!(dt.to_string(), input);
+    }
+}
+
+#[test]
 fn datetime_timestamp() {
     let dt = DateTime::from_timestamp(1_000_000_000, 999_999).unwrap();
     assert_eq!(dt.to_string(), "2001-09-09T01:46:40.999999");

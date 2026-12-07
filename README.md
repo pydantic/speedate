@@ -20,8 +20,8 @@ The following formats are supported:
 * Date time: `YYYY-MM-DDTHH:MM:SS` - all the above time formats are allowed for the time part
 * Date time: `YYYY-MM-DD HH:MM:SS` - `T`, `t`, ` ` and `_` are allowed as separators
 * Date time: `YYYY-MM-DDTHH:MM:SSZ` - `Z` or `z` is allowed as timezone
-* Date time: `YYYY-MM-DDTHH:MM:SS+08:00`- positive and negative timezone are allowed, as per ISO 8601, U+2212 minus `−`
-  is allowed as well as ascii minus `-` (U+002D)
+* Date time: `YYYY-MM-DDTHH:MM:SS+08:00` or `YYYY-MM-DDTHH:MM:SS+00:19:32` - positive and negative timezone offsets are allowed,
+  including offsets with seconds; U+2212 minus `−` is allowed as well as ascii minus `-` (U+002D)
 * Date time: `YYYY-MM-DDTHH:MM:SS+0800` - the colon (`:`) in the timezone is optional
 * Duration: `PnYnMnDTnHnMnS` - ISO 8601 duration format,
   see [wikipedia](https://en.wikipedia.org/wiki/ISO_8601#Durations) for more details, `W` for weeks is also allowed
