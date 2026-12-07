@@ -704,6 +704,9 @@ param_tests! {
     time_fraction_small: ok => "12:13:14.123", "12:13:14.123000";
     time_no_sec: ok => "12:13", "12:13:00";
     time_tz: ok => "12:13:14z", "12:13:14Z";
+    time_tz_offset_seconds: ok => "12:13:14+00:19:32", "12:13:14+00:19:32";
+    time_tz_offset_negative_seconds: ok => "12:13:14-00:44:30", "12:13:14-00:44:30";
+    time_tz_offset_max: ok => "12:13:14+23:59:59", "12:13:14+23:59:59";
     time: err => "xxx", TooShort;
     time: err => "xx:12", InvalidCharHour;
     time_sep_hour: err => "12x12", InvalidCharTimeSep;
@@ -715,6 +718,9 @@ param_tests! {
     time: err => "24:00:00", OutOfRangeHour;
     time: err => "23:60:00", OutOfRangeMinute;
     time: err => "23:59:60", OutOfRangeSecond;
+    time_tz_offset_invalid_seconds: err => "12:13:14+00:19:3x", InvalidCharSecond;
+    time_tz_offset_out_of_range_seconds: err => "12:13:14+00:19:60", OutOfRangeSecond;
+    time_tz_offset_out_of_range: err => "12:13:14+24:00:00", OutOfRangeTz;
     time_extra_x: err => "23:59:59xxx", InvalidCharTzSign;
     time_extra_space: err => "23:59:59 ", InvalidCharTzSign;
 }

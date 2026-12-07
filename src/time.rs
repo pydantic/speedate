@@ -359,12 +359,12 @@ impl Time {
                 position += 2;
                 let second_seconds = if bytes.get(position) == Some(&b':') {
                     let second_position = position + 1;
-                    let s1 = get_digit!(bytes, second_position, InvalidCharTzMinute) as i32;
-                    let s2 = get_digit!(bytes, second_position + 1, InvalidCharTzMinute) as i32;
+                    let s1 = get_digit!(bytes, second_position, InvalidCharSecond) as i32;
+                    let s2 = get_digit!(bytes, second_position + 1, InvalidCharSecond) as i32;
                     position = second_position + 2;
                     let seconds = s1 * 10 + s2;
                     if seconds >= 60 {
-                        return Err(ParseError::OutOfRangeTzMinute);
+                        return Err(ParseError::OutOfRangeSecond);
                     }
                     seconds
                 } else {
