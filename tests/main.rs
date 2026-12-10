@@ -717,6 +717,22 @@ param_tests! {
     time: err => "23:59:60", OutOfRangeSecond;
     time_extra_x: err => "23:59:59xxx", InvalidCharTzSign;
     time_extra_space: err => "23:59:59 ", InvalidCharTzSign;
+    time_tz_seconds: ok => "12:13:14+01:02:03", "12:13:14+01:02:03";
+    time_tz_seconds_no_sep: ok => "12:13:14+010203", "12:13:14+01:02:03";
+    time_tz_seconds_negative: ok => "12:13:14-01:02:03", "12:13:14-01:02:03";
+    time_tz_seconds_only: ok => "12:13:14.5-00:00:01", "12:13:14.500000-00:00:01";
+    time_tz_seconds_zero: ok => "12:13:14+01:02:00", "12:13:14+01:02";
+    time_tz_seconds_all_zero: ok => "12:13:14+00:00:00", "12:13:14Z";
+    time_tz_seconds_max: ok => "12:13:14+23:59:59", "12:13:14+23:59:59";
+    time_tz_seconds_60: err => "12:13:14+01:02:60", OutOfRangeTzSecond;
+    time_tz_seconds_missing: err => "12:13:14+01:02:", InvalidCharTzSecond;
+    time_tz_seconds_short: err => "12:13:14+01:02:3", InvalidCharTzSecond;
+    time_tz_seconds_short_no_sep: err => "12:13:14+01023", InvalidCharTzSecond;
+    time_tz_seconds_invalid: err => "12:13:14+01:02:x3", InvalidCharTzSecond;
+    time_tz_seconds_mixed_sep: err => "12:13:14+01:0203", ExtraCharacters;
+    time_tz_seconds_mixed_sep2: err => "12:13:14+0102:03", ExtraCharacters;
+    time_tz_seconds_fraction: err => "12:13:14+01:02:03.5", ExtraCharacters;
+    time_tz_seconds_out_of_range: err => "12:13:14+24:00:01", OutOfRangeTz;
 }
 
 #[test]
@@ -796,6 +812,21 @@ fn datetime_tz_2hours() {
         }
     );
     assert_eq!(dt.to_string(), "2020-01-01T12:13:14+02:00");
+}
+
+#[test]
+fn datetime_tz_seconds() {
+    let dt = DateTime::parse_str("2020-01-01T12:13:14+02:15:30").unwrap();
+    assert_eq!(dt.time.tz_offset, Some(8130));
+    assert_eq!(dt.to_string(), "2020-01-01T12:13:14+02:15:30");
+
+    let dt = DateTime::parse_str("2020-01-01T12:13:14.5-021530").unwrap();
+    assert_eq!(dt.time.tz_offset, Some(-8130));
+    assert_eq!(dt.to_string(), "2020-01-01T12:13:14.500000-02:15:30");
+
+    let dt = DateTime::parse_str("2020-01-01T12:13:14Z").unwrap();
+    let dt = dt.with_timezone_offset(Some(-59)).unwrap();
+    assert_eq!(dt.to_string(), "2020-01-01T12:13:14-00:00:59");
 }
 
 #[test]

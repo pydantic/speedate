@@ -14,6 +14,7 @@ use crate::{ConfigError, ParseError, TimeConfig, get_digit, get_digit_unchecked}
 /// * `HH:MM`
 /// * `HH:MM:SSZ`
 /// * `HH:MM:SS.FFFFFFZ`
+/// * any of the above followed by a timezone offset: `+HH:MM`, `+HHMM`, `+HH:MM:SS` or `+HHMMSS`
 ///
 /// Fractions of a second are to microsecond precision, if the value contains greater
 /// precision, an error is raised.
@@ -59,17 +60,21 @@ impl fmt::Display for Time {
             if tz_offset == 0 {
                 write!(f, "Z")?;
             } else {
-                // tz offset is given in seconds, so we do convertions from seconds -> mins -> hours
-                let total_minutes = tz_offset / 60;
-                let hours = total_minutes / 60;
-                let minutes = total_minutes % 60;
-                let mut buf: [u8; 6] = *b"+00:00";
+                // tz offset is given in seconds, so we do conversion from seconds -> mins -> hours
+                let abs_offset = tz_offset.unsigned_abs();
+                let hours = abs_offset / 3600;
+                let minutes = (abs_offset / 60) % 60;
+                let seconds = abs_offset % 60;
+                let mut buf: [u8; 9] = *b"+00:00:00";
                 if tz_offset < 0 {
                     buf[0] = b'-';
                 }
-                crate::display_num_buf(2, 1, hours.unsigned_abs(), &mut buf);
-                crate::display_num_buf(2, 4, minutes.unsigned_abs(), &mut buf);
-                f.write_str(core::str::from_utf8(&buf[..]).unwrap())?;
+                crate::display_num_buf(2, 1, hours, &mut buf);
+                crate::display_num_buf(2, 4, minutes, &mut buf);
+                crate::display_num_buf(2, 7, seconds, &mut buf);
+                // seconds are only written if non-zero
+                let len = if seconds == 0 { 6 } else { 9 };
+                f.write_str(core::str::from_utf8(&buf[..len]).unwrap())?;
             }
         }
         Ok(())
@@ -333,31 +338,52 @@ impl Time {
                 let h1 = get_digit!(bytes, position, InvalidCharTzHour) as i32;
                 let h2 = get_digit!(bytes, position + 1, InvalidCharTzHour) as i32;
 
-                let m1 = match bytes.get(position + 2) {
+                // the separator is optional, but must be used consistently (`+HH:MM:SS` or `+HHMMSS`)
+                let (m1, has_sep) = match bytes.get(position + 2) {
                     Some(b':') => {
                         position += 3;
-                        get_digit!(bytes, position, InvalidCharTzMinute) as i32
+                        (get_digit!(bytes, position, InvalidCharTzMinute) as i32, true)
                     }
                     Some(c) if c.is_ascii_digit() => {
                         position += 2;
-                        (c - b'0') as i32
+                        ((c - b'0') as i32, false)
                     }
                     _ => return Err(ParseError::InvalidCharTzMinute),
                 };
                 let m2 = get_digit!(bytes, position + 1, InvalidCharTzMinute) as i32;
+                position += 2;
 
                 let minute_seconds = m1 * 600 + m2 * 60;
                 if minute_seconds >= 3600 {
                     return Err(ParseError::OutOfRangeTzMinute);
                 }
 
-                let offset_val = sign * (h1 * 36000 + h2 * 3600 + minute_seconds);
+                // optional seconds
+                let seconds = match bytes.get(position) {
+                    Some(b':') if has_sep => {
+                        let s1 = get_digit!(bytes, position + 1, InvalidCharTzSecond) as i32;
+                        let s2 = get_digit!(bytes, position + 2, InvalidCharTzSecond) as i32;
+                        position += 3;
+                        s1 * 10 + s2
+                    }
+                    Some(c) if !has_sep && c.is_ascii_digit() => {
+                        let s1 = (c - b'0') as i32;
+                        let s2 = get_digit!(bytes, position + 1, InvalidCharTzSecond) as i32;
+                        position += 2;
+                        s1 * 10 + s2
+                    }
+                    _ => 0,
+                };
+                if seconds >= 60 {
+                    return Err(ParseError::OutOfRangeTzSecond);
+                }
+
+                let offset_val = sign * (h1 * 36000 + h2 * 3600 + minute_seconds + seconds);
                 // TZ must be less than 24 hours to match python
                 if offset_val.abs() >= 24 * 3600 {
                     return Err(ParseError::OutOfRangeTz);
                 }
                 tz_offset = Some(offset_val);
-                position += 2;
             }
         }
 
