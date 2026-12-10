@@ -431,7 +431,7 @@ impl Time {
     /// ```
     pub fn with_timezone_offset(&self, tz_offset: Option<i32>) -> Result<Self, ParseError> {
         if let Some(offset_val) = tz_offset
-            && offset_val.abs() >= 24 * 3600
+            && offset_val.unsigned_abs() >= 24 * 3600
         {
             return Err(ParseError::OutOfRangeTz);
         }
@@ -460,7 +460,7 @@ impl Time {
     // / assert_eq!(t2.to_string(), "17:00:00+02:00");
     /// ```
     pub fn in_timezone(&self, tz_offset: i32) -> Result<Self, ParseError> {
-        if tz_offset.abs() >= 24 * 3600 {
+        if tz_offset.unsigned_abs() >= 24 * 3600 {
             Err(ParseError::OutOfRangeTz)
         } else if let Some(current_offset) = self.tz_offset {
             let offset = tz_offset - current_offset;

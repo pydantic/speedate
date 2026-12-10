@@ -621,7 +621,7 @@ impl DateTime {
     /// assert_eq!(dt_utc_plus2.to_string(), "2000-01-01T17:00:00+02:00");
     /// ```
     pub fn in_timezone(&self, tz_offset: i32) -> Result<Self, ParseError> {
-        if tz_offset.abs() >= 24 * 3600 {
+        if tz_offset.unsigned_abs() >= 24 * 3600 {
             Err(ParseError::OutOfRangeTz)
         } else if let Some(current_offset) = self.time.tz_offset {
             let new_ts = self.timestamp() + (tz_offset - current_offset) as i64;
