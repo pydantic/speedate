@@ -105,6 +105,10 @@ pub enum ParseError {
     InvalidCharTzMinute,
     /// timezone minute value is outside expected range of 0-59
     OutOfRangeTzMinute,
+    /// invalid timezone second
+    InvalidCharTzSecond,
+    /// timezone second value is outside expected range of 0-59
+    OutOfRangeTzSecond,
     /// timezone offset must be less than 24 hours
     OutOfRangeTz,
     /// timezone is required to adjust to a new timezone
