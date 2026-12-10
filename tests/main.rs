@@ -1848,3 +1848,13 @@ fn test_datetime_parse_float_str_fraction_too_long() {
         .build();
     assert!(DateTime::parse_str_with_config("20000000001.123", &config).is_ok());
 }
+
+#[test]
+fn tz_offset_i32_min_returns_out_of_range() {
+    let dt = DateTime::parse_str("2000-01-01T15:00:00Z").unwrap();
+    assert_eq!(dt.in_timezone(i32::MIN), Err(ParseError::OutOfRangeTz));
+
+    let t = Time::parse_str("15:00:00Z").unwrap();
+    assert_eq!(t.in_timezone(i32::MIN), Err(ParseError::OutOfRangeTz));
+    assert_eq!(t.with_timezone_offset(Some(i32::MIN)), Err(ParseError::OutOfRangeTz));
+}
