@@ -483,7 +483,7 @@ impl Time {
     /// let t1 = Time::parse_str("15:00:00Z").unwrap();
     ///
     /// let t2 = t1.in_timezone(7200).unwrap();
-    // / assert_eq!(t2.to_string(), "17:00:00+02:00");
+    /// assert_eq!(t2.to_string(), "17:00:00+02:00");
     /// ```
     pub fn in_timezone(&self, tz_offset: i32) -> Result<Self, ParseError> {
         if tz_offset.abs() >= 24 * 3600 {
@@ -492,7 +492,7 @@ impl Time {
             let offset = tz_offset - current_offset;
             let seconds = self.total_seconds().saturating_add_signed(offset);
             let mut time = Self::from_timestamp(seconds, self.microsecond)?;
-            time.tz_offset = Some(offset);
+            time.tz_offset = Some(tz_offset);
             Ok(time)
         } else {
             Err(ParseError::TzRequired)

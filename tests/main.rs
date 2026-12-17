@@ -682,6 +682,11 @@ fn time_in_timezone() {
     let t_m2 = t_z.in_timezone(-7_200).unwrap();
     assert_eq!(t_m2.to_string(), "13:00:00.567000-02:00");
 
+    // the result must carry the offset that was asked for, not the difference to the current one
+    let t_p1 = Time::parse_str("15:00:00+01:00").unwrap();
+    let t_p2 = t_p1.in_timezone(7_200).unwrap();
+    assert_eq!(t_p2.to_string(), "16:00:00+02:00");
+
     let t_naive = Time::parse_str("10:00:00").unwrap();
     let error = match t_naive.in_timezone(3_600) {
         Ok(_) => panic!("unexpectedly valid"),
