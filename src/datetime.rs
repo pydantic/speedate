@@ -625,7 +625,12 @@ impl DateTime {
             Err(ParseError::OutOfRangeTz)
         } else if let Some(current_offset) = self.time.tz_offset {
             let new_ts = self.timestamp() + (tz_offset - current_offset) as i64;
-            let mut new_dt = Self::from_timestamp(new_ts, self.time.microsecond)?;
+            let mut new_dt = Self::from_timestamp_with_unit(
+                new_ts,
+                self.time.microsecond,
+                TimestampUnit::Second,
+                &TimeConfig::default(),
+            )?;
             new_dt.time.tz_offset = Some(tz_offset);
             Ok(new_dt)
         } else {
