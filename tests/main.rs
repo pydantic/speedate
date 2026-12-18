@@ -571,6 +571,35 @@ fn datetime_in_timezone() {
 }
 
 #[test]
+fn datetime_in_timezone_outside_ms_watershed() {
+    // Timestamps whose absolute value exceeds MS_WATERSHED (2e10 seconds:
+    // outside 1336-03-23T10:26:40Z ..= 2603-10-11T11:33:20Z) must still be
+    // interpreted as seconds, not milliseconds.
+    let dt_far_future = DateTime::parse_str("9999-12-30T00:00:00.123456Z").unwrap();
+    let shifted = dt_far_future.in_timezone(7_200).unwrap();
+    assert_eq!(shifted.to_string(), "9999-12-30T02:00:00.123456+02:00");
+    assert_eq!(shifted.timestamp_tz(), dt_far_future.timestamp_tz());
+
+    // Crossing the +2e10 boundary via timezone offset
+    let dt_boundary_hi = DateTime::parse_str("2603-10-11T09:33:21Z").unwrap();
+    let shifted_hi = dt_boundary_hi.in_timezone(7_200).unwrap();
+    assert_eq!(shifted_hi.to_string(), "2603-10-11T11:33:21+02:00");
+    assert_eq!(shifted_hi.timestamp_tz(), dt_boundary_hi.timestamp_tz());
+
+    // Crossing the -2e10 boundary via timezone offset
+    let dt_boundary_lo = DateTime::parse_str("1336-03-23T10:26:39Z").unwrap();
+    let shifted_lo = dt_boundary_lo.in_timezone(-3_600).unwrap();
+    assert_eq!(shifted_lo.to_string(), "1336-03-23T09:26:39-01:00");
+    assert_eq!(shifted_lo.timestamp_tz(), dt_boundary_lo.timestamp_tz());
+
+    // Year 0000
+    let dt_early = DateTime::parse_str("0000-01-01T12:00:00.654321Z").unwrap();
+    let shifted_early = dt_early.in_timezone(-3_600).unwrap();
+    assert_eq!(shifted_early.to_string(), "0000-01-01T11:00:00.654321-01:00");
+    assert_eq!(shifted_early.timestamp_tz(), dt_early.timestamp_tz());
+}
+
+#[test]
 fn time() {
     let t = Time::parse_str("12:13:14.123456").unwrap();
     assert_eq!(
