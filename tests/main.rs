@@ -597,6 +597,13 @@ fn datetime_in_timezone_outside_ms_watershed() {
     let shifted_early = dt_early.in_timezone(-3_600).unwrap();
     assert_eq!(shifted_early.to_string(), "0000-01-01T11:00:00.654321-01:00");
     assert_eq!(shifted_early.timestamp_tz(), dt_early.timestamp_tz());
+
+    // Shifting past 9999-12-31 or before 0000-01-01 must return range errors
+    let dt_max = DateTime::parse_str("9999-12-31T23:00:00Z").unwrap();
+    assert_eq!(dt_max.in_timezone(7_200), Err(ParseError::DateTooLarge));
+
+    let dt_min = DateTime::parse_str("0000-01-01T00:00:00Z").unwrap();
+    assert_eq!(dt_min.in_timezone(-3_600), Err(ParseError::DateTooSmall));
 }
 
 #[test]
