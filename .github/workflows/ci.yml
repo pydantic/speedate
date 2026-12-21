@@ -8,13 +8,16 @@ on:
       - '**'
   pull_request: {}
 
+permissions:
+  contents: read
+
 jobs:
   resolve:
     runs-on: ubuntu-latest
     outputs:
       MSRV: ${{ steps.resolve-msrv.outputs.MSRV }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
@@ -35,17 +38,19 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@v7.0.1
+      with:
+        persist-credentials: false
 
-    - uses: dtolnay/rust-toolchain@master
+    - uses: dtolnay/rust-toolchain@v1
       with:
         toolchain: ${{ matrix.rust-version }}
         components: llvm-tools
 
     - id: cache-rust
-      uses: Swatinem/rust-cache@v2
+      uses: Swatinem/rust-cache@v2.9.3
 
-    - uses: taiki-e/install-action@v2
+    - uses: taiki-e/install-action@v2.91.5
       with:
         tool: cargo-llvm-cov
 
@@ -57,7 +62,7 @@ jobs:
 
     - run: cargo test --doc
 
-    - uses: codecov/codecov-action@v7
+    - uses: codecov/codecov-action@v7.1.1
       with:
         files: coverage.json
         disable_search: true
@@ -67,26 +72,33 @@ jobs:
   bench:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@v7.0.1
+      with:
+        persist-credentials: false
 
-    - uses: dtolnay/rust-toolchain@nightly
-    - uses: Swatinem/rust-cache@v2
+    - uses: dtolnay/rust-toolchain@v1
+      with:
+        toolchain: nightly
+    - uses: Swatinem/rust-cache@v2.9.3
 
     - run: cargo bench
 
   lint:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@v7.0.1
+      with:
+        persist-credentials: false
 
     - name: install rust stable
-      uses: dtolnay/rust-toolchain@stable
+      uses: dtolnay/rust-toolchain@v1
       with:
+        toolchain: stable
         components: rustfmt, clippy
 
-    - uses: Swatinem/rust-cache@v2
+    - uses: Swatinem/rust-cache@v2.9.3
 
-    - uses: actions/setup-python@v7
+    - uses: actions/setup-python@v7.1.0
       with:
         python-version: '3.11'
 
@@ -106,7 +118,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Decide whether the needed jobs succeeded or failed
-        uses: re-actors/alls-green@release/v1
+        uses: re-actors/alls-green@v1.3.0
         with:
           jobs: ${{ toJSON(needs) }}
 
@@ -117,12 +129,16 @@ jobs:
     environment: release
 
     steps:
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@v7.0.1
+      with:
+        persist-credentials: false
 
     - name: install rust stable
-      uses: dtolnay/rust-toolchain@stable
+      uses: dtolnay/rust-toolchain@v1
+      with:
+        toolchain: stable
 
-    - uses: Swatinem/rust-cache@v2
+    - uses: Swatinem/rust-cache@v2.9.3
 
     - run: cargo publish
       env:
