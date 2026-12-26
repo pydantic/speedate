@@ -1765,6 +1765,28 @@ fn test_datetime_from_float_negative_fraction() {
 }
 
 #[test]
+fn test_datetime_from_float_non_finite() {
+    use speedate::{DateTime, ParseError, TimestampUnit};
+
+    for unit in [TimestampUnit::Second, TimestampUnit::Millisecond, TimestampUnit::Infer] {
+        let config = DateTimeConfigBuilder::new().timestamp_unit(unit).build();
+        // NaN must not be silently converted to the unix epoch
+        assert!(
+            DateTime::from_float_with_config(f64::NAN, &config).is_err(),
+            "unit: {unit:?}"
+        );
+        assert_eq!(
+            DateTime::from_float_with_config(f64::INFINITY, &config),
+            Err(ParseError::DateTooLarge)
+        );
+        assert_eq!(
+            DateTime::from_float_with_config(f64::NEG_INFINITY, &config),
+            Err(ParseError::DateTooSmall)
+        );
+    }
+}
+
+#[test]
 fn test_datetime_from_float_matches_parse_str() {
     use speedate::DateTime;
 

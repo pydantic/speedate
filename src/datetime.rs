@@ -496,6 +496,10 @@ impl DateTime {
     /// `from_timestamp_with_unit()` must not go through inference again, as it can fall on the other side of the
     /// watershed (e.g. `20_000_000_000.5`).
     fn from_float_with_unit(timestamp: f64, unit: TimestampUnit, time_config: &TimeConfig) -> Result<Self, ParseError> {
+        // `NaN as i64` is `0`, which would silently produce `1970-01-01T00:00:00`
+        if timestamp.is_nan() {
+            return Err(ParseError::DateTooLarge);
+        }
         let fraction = timestamp - timestamp.floor();
         let microseconds = match unit {
             TimestampUnit::Millisecond => fraction * 1_000.0,
