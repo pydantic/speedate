@@ -682,6 +682,18 @@ fn time_in_timezone() {
     let t_m2 = t_z.in_timezone(-7_200).unwrap();
     assert_eq!(t_m2.to_string(), "13:00:00.567000-02:00");
 
+    let t_plus1 = Time::parse_str("15:00:00+01:00").unwrap();
+    let t_same = t_plus1.in_timezone(3_600).unwrap();
+    assert_eq!(t_same.to_string(), "15:00:00+01:00");
+    let t_plus2 = t_plus1.in_timezone(7_200).unwrap();
+    assert_eq!(t_plus2.to_string(), "16:00:00+02:00");
+    assert_eq!(t_plus2.tz_offset, Some(7_200));
+
+    let t_underflow = Time::parse_str("01:00:00Z").unwrap().in_timezone(-7_200);
+    assert_eq!(t_underflow, Err(ParseError::TimeTooLarge));
+    let t_overflow = Time::parse_str("23:00:00Z").unwrap().in_timezone(7_200);
+    assert_eq!(t_overflow, Err(ParseError::TimeTooLarge));
+
     let t_naive = Time::parse_str("10:00:00").unwrap();
     let error = match t_naive.in_timezone(3_600) {
         Ok(_) => panic!("unexpectedly valid"),
